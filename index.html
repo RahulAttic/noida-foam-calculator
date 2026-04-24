@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Pro Management System</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Segoe UI;
+}
+
+body{
+background:linear-gradient(135deg,#dfe9f3,#ffffff);
+}
+
+/* HEADER */
+header{
+background:linear-gradient(90deg,#2c3e50,#3498db);
+color:white;
+padding:20px;
+text-align:center;
+font-size:26px;
+font-weight:bold;
+letter-spacing:1px;
+box-shadow:0 4px 10px rgba(0,0,0,0.2);
+}
+
+/* CONTAINER */
+.container{
+width:95%;
+margin:20px auto;
+}
+
+/* CARD */
+.card{
+background:white;
+padding:20px;
+border-radius:12px;
+box-shadow:0 4px 15px rgba(0,0,0,0.1);
+margin-bottom:20px;
+}
+
+/* INPUTS */
+select,input{
+padding:10px;
+margin:5px;
+border-radius:6px;
+border:1px solid #ccc;
+outline:none;
+}
+
+input:focus{
+border-color:#3498db;
+}
+
+/* BUTTON */
+button{
+padding:10px 15px;
+border:none;
+border-radius:6px;
+cursor:pointer;
+color:white;
+font-weight:500;
+transition:0.3s;
+}
+
+button:hover{
+transform:scale(1.05);
+}
+
+/* BUTTON COLORS */
+.btn-blue{ background:#3498db; }
+.btn-green{ background:#27ae60; }
+.btn-red{ background:#e74c3c; }
+.btn-purple{ background:#8e44ad; }
+
+/* TABLE */
+table{
+width:100%;
+border-collapse:collapse;
+margin-top:15px;
+border-radius:10px;
+overflow:hidden;
+}
+
+th{
+background:#2c3e50;
+color:white;
+padding:12px;
+}
+
+td{
+padding:10px;
+text-align:center;
+background:#fff;
+}
+
+tr:nth-child(even){
+background:#f2f2f2;
+}
+
+/* SECTION TITLE */
+h3{
+margin-bottom:10px;
+color:#2c3e50;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>📊 Professional Rate & File Management System</header>
+
+<div class="container">
+
+<!-- CATEGORY -->
+<div class="card">
+<h3>Add New Category</h3>
+<input type="text" id="newCategory" placeholder="Enter Category">
+<button class="btn-purple" onclick="addCategory()">Add Category</button>
+</div>
+
+<!-- RATE -->
+<div class="card">
+<h3>Add New Rate</h3>
+
+<select id="category" onchange="displayRates()"></select>
+
+<select id="supplierFilter" onchange="displayRates()">
+<option value="All">All Supplier</option>
+</select>
+
+<br>
+
+<input type="text" id="supplier" placeholder="Supplier Name">
+<input type="text" id="item" placeholder="Item Name">
+<input type="number" id="rate" placeholder="Rate">
+
+<br>
+
+<button class="btn-blue" onclick="addRate()">Add</button>
+<button class="btn-green" onclick="exportData()">Export Excel</button>
+</div>
+
+<!-- RATE TABLE -->
+<div class="card">
+<h3>Rate List</h3>
+<table id="rateTable">
+<thead>
+<tr>
+<th>Sr</th>
+<th>Category</th>
+<th>Supplier</th>
+<th>Item</th>
+<th>Rate</th>
+<th>Date</th>
+<th>Time</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+
+<!-- FILE -->
+<div class="card">
+<h3>Upload Files</h3>
+
+<select id="fileCategory"></select>
+<input type="text" id="fileSupplier" placeholder="Supplier Name">
+<input type="file" id="fileInput">
+
+<br>
+
+<button class="btn-blue" onclick="uploadFile()">Upload File</button>
+</div>
+
+<!-- FILE TABLE -->
+<div class="card">
+<h3>Uploaded Files</h3>
+
+<table id="fileTable">
+<thead>
+<tr>
+<th>Category</th>
+<th>Supplier</th>
+<th>File</th>
+<th>Date</th>
+<th>Time</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+
+</div>
+
+</div>
+
+<script>
+
+// SAME SCRIPT AS BEFORE (NO CHANGE)
+
+let categories = JSON.parse(localStorage.getItem("categories")) || ["Foam","Corrugated Box","Wood","Chemical","Hardware"];
+
+function saveCategories(){ localStorage.setItem("categories",JSON.stringify(categories)); }
+
+function addCategory(){
+let c=document.getElementById("newCategory").value.trim();
+if(c===""||categories.includes(c)){ alert("Invalid"); return; }
+categories.push(c); saveCategories(); updateCategoryDropdowns();
+document.getElementById("newCategory").value="";
+}
+
+function updateCategoryDropdowns(){
+let rateDD=document.getElementById("category");
+rateDD.innerHTML='<option value="All">All Category</option>';
+categories.forEach(c=> rateDD.innerHTML+=`<option>${c}</option>`);
+
+let fileDD=document.getElementById("fileCategory");
+fileDD.innerHTML="";
+categories.forEach(c=> fileDD.innerHTML+=`<option>${c}</option>`);
+}
+
+let rates = JSON.parse(localStorage.getItem("rates")) || [];
+
+function saveData(){ localStorage.setItem("rates",JSON.stringify(rates)); }
+
+function addRate(){
+let cat=document.getElementById("category").value;
+let sup=document.getElementById("supplier").value;
+let item=document.getElementById("item").value;
+let rate=document.getElementById("rate").value;
+
+if(sup===""||item===""||rate===""){ alert("Fill all"); return; }
+
+let now=new Date();
+
+rates.push({category:cat,supplier:sup,item:item,rate:rate,date:now.toLocaleDateString(),time:now.toLocaleTimeString()});
+
+saveData(); updateSupplierDropdown(); displayRates();
+
+document.getElementById("supplier").value="";
+document.getElementById("item").value="";
+document.getElementById("rate").value="";
+}
+
+function deleteRate(i){ rates.splice(i,1); saveData(); updateSupplierDropdown(); displayRates(); }
+
+function displayRates(){
+let cat=document.getElementById("category").value;
+let sup=document.getElementById("supplierFilter").value;
+let table=document.querySelector("#rateTable tbody");
+table.innerHTML="";
+let sr=1;
+
+rates.forEach((d,i)=>{
+if((cat==="All"||d.category===cat)&&(sup==="All"||d.supplier===sup)){
+table.innerHTML+=`
+<tr>
+<td>${sr++}</td>
+<td>${d.category}</td>
+<td>${d.supplier}</td>
+<td>${d.item}</td>
+<td>${d.rate}</td>
+<td>${d.date}</td>
+<td>${d.time}</td>
+<td><button class="btn-red" onclick="deleteRate(${i})">Delete</button></td>
+</tr>`;
+}
+});
+}
+
+function updateSupplierDropdown(){
+let set=new Set();
+rates.forEach(d=>set.add(d.supplier));
+
+let dd=document.getElementById("supplierFilter");
+dd.innerHTML='<option value="All">All Supplier</option>';
+set.forEach(s=> dd.innerHTML+=`<option>${s}</option>`);
+}
+
+function exportData(){
+let cat=document.getElementById("category").value;
+let sup=document.getElementById("supplierFilter").value;
+
+let csv="Sr,Category,Supplier,Item,Rate,Date,Time\n";
+let sr=1;
+
+rates.forEach(d=>{
+if((cat==="All"||d.category===cat)&&(sup==="All"||d.supplier===sup)){
+csv+=`${sr++},${d.category},${d.supplier},${d.item},${d.rate},${d.date},${d.time}\n`;
+}
+});
+
+let blob=new Blob([csv],{type:"text/csv"});
+let a=document.createElement("a");
+a.href=URL.createObjectURL(blob);
+a.download="rate_list.csv";
+a.click();
+}
+
+let files = JSON.parse(localStorage.getItem("files")) || [];
+
+function saveFiles(){ localStorage.setItem("files",JSON.stringify(files)); }
+
+function uploadFile(){
+let cat=document.getElementById("fileCategory").value;
+let sup=document.getElementById("fileSupplier").value;
+let file=document.getElementById("fileInput").files[0];
+
+if(!file||sup===""){ alert("Select file & supplier"); return; }
+
+let now=new Date();
+let reader=new FileReader();
+
+reader.onload=function(e){
+files.push({category:cat,supplier:sup,name:file.name,data:e.target.result,date:now.toLocaleDateString(),time:now.toLocaleTimeString()});
+saveFiles(); displayFiles();
+document.getElementById("fileSupplier").value="";
+document.getElementById("fileInput").value="";
+};
+
+reader.readAsDataURL(file);
+}
+
+function displayFiles(){
+let table=document.querySelector("#fileTable tbody");
+table.innerHTML="";
+
+files.forEach((f,i)=>{
+table.innerHTML+=`
+<tr>
+<td>${f.category}</td>
+<td>${f.supplier}</td>
+<td>${f.name}</td>
+<td>${f.date}</td>
+<td>${f.time}</td>
+<td>
+<button class="btn-blue" onclick="downloadFile(${i})">Download</button>
+<button class="btn-red" onclick="deleteFile(${i})">Delete</button>
+</td>
+</tr>`;
+});
+}
+
+function downloadFile(i){
+let f=files[i];
+let a=document.createElement("a");
+a.href=f.data;
+a.download=f.name;
+a.click();
+}
+
+function deleteFile(i){
+files.splice(i,1);
+saveFiles();
+displayFiles();
+}
+
+updateCategoryDropdowns();
+updateSupplierDropdown();
+displayRates();
+displayFiles();
+
+</script>
+
+</body>
+</html>
